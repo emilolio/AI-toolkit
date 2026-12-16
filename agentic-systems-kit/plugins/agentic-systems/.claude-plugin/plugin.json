@@ -1,6 +1,6 @@
 {
   "name": "agentic-systems",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Guidance for designing agentic systems and LLM platforms: architecture, tools, MCP servers, prompts, context, chat/conversation harnesses, retrieval/RAG, harnesses, multi-agent, evals, security, production ops.",
   "author": {
     "name": "Emil Holm"

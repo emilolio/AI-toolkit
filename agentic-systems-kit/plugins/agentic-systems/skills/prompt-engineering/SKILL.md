@@ -95,6 +95,7 @@ Agents need a few explicit blocks that one-shot prompts do not. Templates in `re
 | Makes things up | Allow "I don't know"; ground in provided documents; quote first; use tools for facts |
 | Suggests instead of acting | Imperative verbs; explicit action-posture block |
 | Misses findings in review tasks | Do not ask for "only high-severity"; ask for full coverage with severity and confidence, filter in a second pass |
+| Prompt grows a rule per bug; fixes break other cases | Group failures into modes; rewrite the existing principle at the right altitude; re-run the whole suite (§13) |
 | Regressed after a model switch | See migration below |
 
 ## 11. Migrating to a new model
@@ -111,6 +112,19 @@ Model-specific deltas for current Claude and OpenAI models are in `references/mo
 - Ask a strong model to critique the prompt against failing transcripts: "Which phrases should be added or removed to fix this behaviour? Keep the prompt mostly intact." Minimal edits are easier to evaluate than rewrites.
 - Generated or "improved" prompts are usually longer and slower and can regress on specific inputs. Always run the eval and read the outputs before adopting one.
 
+## 13. Iterating without overfitting
+
+A prompt fixed one failing transcript at a time turns into a list of special cases: each rule fits the run that produced it, misses the next phrasing, and starts to conflict with its neighbours. Write every change for the failure class, not the run.
+
+- **Right altitude.** Each line is a heuristic for a whole class of situations, with a concrete signal for recognising it: neither hard-coded if-this-then-that logic (brittle, grows with every bug) nor vague guidance (no signal). On reasoning models, give the goal, the limits and what a good answer satisfies, not a procedure.
+- **Analyse before fixing.** Group failing outputs into failure modes, then fix the mode. A single failure in one run is an observation for the test set, not a reason for a new line.
+- **Rewrite the principle; don't add an exception.** If a failure falls under an existing line, reword that line so the case follows from it. Clauses like "also when the user says…", "even if…" or a quoted user phrase used as a condition signal a badly stated principle.
+- **No run-specific text in the prompt**: no test ids, fixture facts or wording lifted from the failing output. Quoted user phrases are examples of the class, one or two, of different kinds. Examples built from real failures keep the failure's shape but swap the facts, so the eval cannot pass by copying.
+- **State which rule wins.** Two lines that can apply to the same input say which takes precedence (an ordered case list works). A contradiction costs a reasoning model more than a missing rule.
+- **Prove the generalisation away from the target.** A fix is done when the target case goes from failing to passing *and* the rest of the suite still holds, including cases it was not written for; keep a held-out set that no edit was tuned on. Target green, neighbours red means the line overfits: rewrite it instead of adding the next one.
+- **Colleague test.** Someone who never saw the failing transcript or the prompt's history understands what the line asks and why.
+- **Keep history out of the prompt.** The changelog says why the current version changed; earlier reasons live in version control, not in the template.
+
 ## Checklist for a prompt
 
 - [ ] Success criteria written; 10–20 test inputs including edge and unanswerable cases
@@ -121,6 +135,7 @@ Model-specific deltas for current Claude and OpenAI models are in `references/mo
 - [ ] Reasoning handled per model mode; no forced CoT on reasoning models
 - [ ] Agent prompts: action posture, persistence, tool discipline, grounded status, scope
 - [ ] Template versioned in the repo with variables last; eval run before and after every edit
+- [ ] Each change fixes a failure class, rewrites an existing principle where one applies, carries no run-specific text, and holds on the whole suite including a held-out set
 
 ## Sources
 
@@ -133,4 +148,8 @@ Model-specific deltas for current Claude and OpenAI models are in `references/mo
 - OpenAI reasoning best practices: https://developers.openai.com/api/docs/guides/reasoning-best-practices
 - OpenAI structured outputs: https://developers.openai.com/api/docs/guides/structured-outputs
 - OpenAI GPT-4.1 prompting guide (agentic reminders): https://developers.openai.com/cookbook/examples/gpt4-1_prompting_guide
-- OpenAI GPT-5 prompting guide (eagerness, preambles, metaprompting): https://developers.openai.com/cookbook/examples/gpt-5/gpt-5_prompting_guide
+- OpenAI GPT-5 prompting guide (eagerness, preambles, metaprompting, contradictions): https://developers.openai.com/cookbook/examples/gpt-5/gpt-5_prompting_guide
+- Effective context engineering for AI agents (right altitude, canonical examples over edge-case lists): https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents
+- Writing tools for agents (held-out test sets against overfitting): https://www.anthropic.com/engineering/writing-tools-for-agents
+- Anthropic prompt engineering interactive tutorial: https://github.com/anthropics/prompt-eng-interactive-tutorial
+- Hamel Husain, evals FAQ (fix failure modes in the prompt; keep a test set outside optimisation): https://hamel.dev/blog/posts/evals-faq/
